@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>패턴 만들기 협동 게임</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700&display=swap');
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background-color: #f0f4f8;
+            color: #333;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        header {
+            background-color: #2c3e50;
+            color: white;
+            width: 100%;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        h1 { margin-bottom: 10px; }
+
+        .container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            max-width: 1200px;
+            padding: 20px;
+        }
+
+        /* 시작 화면 메뉴 스타일 */
+        #menu-screen {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+            width: 100%;
+            max-width: 500px;
+        }
+
+        /* 난이도 선택 스타일 */
+        .difficulty-options {
+            display: flex;
+            gap: 20px;
+            background-color: white;
+            padding: 15px 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-bottom: 10px;
+            width: 100%;
+            justify-content: center;
+        }
+
+        .difficulty-options label {
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .menu-btn {
+            background-color: #3498db;
+            color: white;
+            border: none;
+            padding: 15px 20px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            width: 100%;
+            transition: background-color 0.3s, transform 0.1s;
+        }
+
+        .menu-btn:hover { background-color: #2980b9; }
+        .menu-btn:active { transform: scale(0.98); }
+
+        /* 게임 화면 스타일 */
+        #game-screen {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+        }
+
+        .status-bar {
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+            margin-bottom: 20px;
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+
+        .grid-wrapper {
+            background-color: #bdc3c7;
+            border: 4px solid #2c3e50;
+            margin-bottom: 30px;
+            width: 90%;
+            max-width: 800px;
+        }
+
+        #pattern-grid {
+            display: grid;
+            gap: 2px;
+            width: 100%;
+            background-color: #bdc3c7;
+        }
+
+        .cell {
+            background-color: white;
+            aspect-ratio: 1;
+        }
+
+        .cell.shaded {
+            background-color: #e74c3c;
+        }
+
+        /* Easy 모드 전용 굵은 구분선 */
+        .cell.thick-right {
+            border-right: 4px solid #2c3e50;
+        }
+        .cell.thick-bottom {
+            border-bottom: 4px solid #2c3e50;
+        }
+
+        .controls {
+            display: flex;
+            gap: 20px;
+        }
+
+        .action-btn {
+            background-color: #2ecc71;
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+
+        .action-btn:hover { background-color: #27ae60; }
+        
+        .action-btn.end {
+            background-color: #e74c3c;
+        }
+        .action-btn.end:hover { background-color: #c0392b; }
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>🧩 카드 패턴 만들기 협동 게임</h1>
+        <p>오른쪽 위칸만 색칠된 카드를 회전시켜 화면과 똑같은 패턴을 만드세요!</p>
+    </header>
+
+    <div class="container">
+        <div id="menu-screen">
+            <div class="difficulty-options">
+                <label>
+                    <input type="radio" name="difficulty" value="easy" checked> 🟢 Easy (구분선 O)
+                </label>
+                <label>
+                    <input type="radio" name="difficulty" value="hard"> 🔴 Hard (구분선 X)
+                </label>
+            </div>
+            <button class="menu-btn" onclick="startGame('practice')">연습하기 (카드 1장 / 2x2)</button>
+            <button class="menu-btn" onclick="startGame('stage1')">1단계 (카드 2장 / 4x2)</button>
+            <button class="menu-btn" onclick="startGame('stage2')">2단계 (카드 4장 / 4x4)</button>
+            <button class="menu-btn" onclick="startGame('stage3')">3단계 (카드 8장 / 8x4)</button>
+            <button class="menu-btn" onclick="startGame('stage4')">4단계 (카드 16장 / 8x8 정사각형)</button>
+        </div>
+
+        <div id="game-screen">
+            <div class="status-bar">
+                <span id="stage-name">1단계</span>
+                <span id="pattern-counter">패턴 1</span>
+            </div>
+            
+            <div class="grid-wrapper">
+                <div id="pattern-grid"></div>
+            </div>
+
+            <div class="controls">
+                <button class="action-btn end" onclick="endGame()">종료하기</button>
+                <button class="action-btn" id="next-btn" onclick="nextPattern()">다음 패턴 ➔</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const stageConfig = {
+            'practice': { name: '연습하기', cardsX: 1, cardsY: 1 },
+            'stage1': { name: '1단계', cardsX: 2, cardsY: 1 },
+            'stage2': { name: '2단계', cardsX: 2, cardsY: 2 },
+            'stage3': { name: '3단계', cardsX: 4, cardsY: 2 },
+            'stage4': { name: '4단계', cardsX: 4, cardsY: 4 }
+        };
+
+        let currentStageId = '';
+        let currentPatternNum = 1;
+        let isEasyMode = true;
+
+        // 화면 전환 (시작 메뉴로 이동)
+        function showMenu() {
+            document.getElementById('menu-screen').style.display = 'flex';
+            document.getElementById('game-screen').style.display = 'none';
+        }
+
+        // 게임 종료 확인 함수
+        function endGame() {
+            if(confirm("게임을 종료하고 처음 화면으로 돌아가시겠습니까?")) {
+                showMenu();
+            }
+        }
+
+        // 게임 시작 함수
+        function startGame(stageId) {
+            currentStageId = stageId;
+            currentPatternNum = 1; // 패턴 번호 초기화
+            
+            // 선택된 난이도 확인
+            const difficultyRadios = document.getElementsByName('difficulty');
+            for(let radio of difficultyRadios) {
+                if(radio.checked) {
+                    isEasyMode = (radio.value === 'easy');
+                    break;
+                }
+            }
+            
+            document.getElementById('menu-screen').style.display = 'none';
+            document.getElementById('game-screen').style.display = 'flex';
+            
+            const modeText = isEasyMode ? '(Easy)' : '(Hard)';
+            document.getElementById('stage-name').innerText = `${stageConfig[stageId].name} ${modeText}`;
+            
+            renderPattern();
+        }
+
+        // 다음 패턴으로 이동 (제한 없음)
+        function nextPattern() {
+            currentPatternNum++;
+            renderPattern();
+        }
+
+        // 패턴 생성 및 화면 그리기
+        function renderPattern() {
+            // 진행 횟수를 제한 없이 표시
+            document.getElementById('pattern-counter').innerText = `패턴 ${currentPatternNum}`;
+            
+            const stage = stageConfig[currentStageId];
+            const grid = document.getElementById('pattern-grid');
+            
+            // 전체 칸 수는 카드의 가로/세로 갯수 x 2
+            const cellsX = stage.cardsX * 2;
+            const cellsY = stage.cardsY * 2;
+
+            grid.style.gridTemplateColumns = `repeat(${cellsX}, 1fr)`;
+            grid.innerHTML = '';
+
+            // 각 카드의 회전 상태를 랜덤으로 결정 (0: 우상, 1: 우하, 2: 좌하, 3: 좌상)
+            const cardsRotations = [];
+            for(let i = 0; i < stage.cardsX * stage.cardsY; i++) {
+                cardsRotations.push(Math.floor(Math.random() * 4));
+            }
+
+            // 회전 상태에 따른 색칠된 칸의 지역 좌표 (x, y)
+            const shadedCoords = [
+                [1, 0], // 우상단 색칠
+                [1, 1], // 우하단 색칠
+                [0, 1], // 좌하단 색칠
+                [0, 0]  // 좌상단 색칠
+            ];
+
+            // 렌더링 루프
+            for(let y = 0; y < cellsY; y++) {
+                for(let x = 0; x < cellsX; x++) {
+                    const cardX = Math.floor(x / 2);
+                    const cardY = Math.floor(y / 2);
+                    const cardIndex = cardY * stage.cardsX + cardX;
+                    const rotation = cardsRotations[cardIndex];
+                    
+                    const localX = x % 2;
+                    const localY = y % 2;
+
+                    const isShaded = (shadedCoords[rotation][0] === localX) && (shadedCoords[rotation][1] === localY);
+
+                    const cellDiv = document.createElement('div');
+                    cellDiv.className = 'cell';
+                    if (isShaded) {
+                        cellDiv.classList.add('shaded');
+                    }
+                    
+                    // Easy 모드일 경우 카드(2x2) 구분을 위한 굵은 선 추가
+                    if (isEasyMode) {
+                        if (localX === 1 && x < cellsX - 1) {
+                            cellDiv.classList.add('thick-right');
+                        }
+                        if (localY === 1 && y < cellsY - 1) {
+                            cellDiv.classList.add('thick-bottom');
+                        }
+                    }
+                    
+                    grid.appendChild(cellDiv);
+                }
+            }
+        }
+    </script>
+</body>
+</html>
